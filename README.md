@@ -44,6 +44,62 @@ Backfill is idempotent: re-importing the same samples just overwrites them,
 so it's safe to run repeatedly (e.g. weekly, to stitch the 7-day GOES files
 into continuous history).
 
+### Deep history (decades)
+
+Beyond the live SWPC feeds, the `*_history` sources import from long-term
+archives — GFZ Potsdam, NASA OMNI, and the NOAA NCEI/SWPC warehouses — into
+the same metric names and labels. They are not part of `-sources all`;
+select them explicitly or all together with `-sources history`, and bound
+the range with `-from`/`-to` (defaults: 1970-01-01 to now — dates before
+1970 are clamped to VictoriaMetrics' minimum timestamp):
+
+```bash
+./spaceweather-exporter backfill -vm http://localhost:8428 -sources history
+./spaceweather-exporter backfill -vm http://localhost:8428 \
+    -sources kp_history,solar_wind_history -from 2000-01-01
+# inside the compose stack (FROM bounds the range):
+make backfill-history FROM=2010-01-01
+```
+
+| History source | Coverage | Archive |
+|---|---|---|
+| `kp_history` | 1970 → now, 3h | [GFZ Potsdam](https://kp.gfz.de/) official Kp (CC BY 4.0) |
+| `solar_wind_history` | 1981 → ~3 weeks ago, 1m | [NASA OMNI](https://omniweb.gsfc.nasa.gov/) merged Wind/ACE dataset |
+| `solar_regions_history` | 1996 → now, daily | NCEI mirror of SWPC Solar Region Summaries |
+| `goes_xray_history` | 1995 → now, 1m | NCEI science-quality netCDF (GOES 8-19) |
+| `goes_particles_history` | 2010 → 2020-03, 5m | NCEI EPEAD integral flux (GOES 13-15) |
+| `alerts_history` | 2002 → now | SWPC FTP alert archive |
+
+A full `-sources history` run downloads several GB from the archives and
+takes hours; use `-from` to limit it. Runs are resumable in the sense that
+re-running is idempotent.
+
+Known limits of the archives, in case you wonder about gaps:
+
+- **Kp**: GFZ's values are the *official* Kp (the live feed stores SWPC's
+  real-time estimate). The trailing ~2 weeks are preliminary and revised by
+  GFZ, so re-run `kp_history -from <last month>` occasionally.
+- **Solar wind**: OMNI merges Wind and ACE (time-shifted to the bow shock
+  nose), so historical `satellite` labels are `Wind`/`ACE`, not the
+  ACE/DSCOVR/IMAP/SOLAR1 set the live feed reports, and there is no
+  `solar_wind_source_active` history.
+- **Solar regions**: the SRS reports carry no flare probabilities or
+  per-region event counts — those exist in machine-readable form only in
+  the live feed's 30-day window.
+- **GOES particles**: SWPC-style *integral* proton/electron flux is only
+  archived for the EPEAD instruments (GOES 13-15, 2010 to 2020-03). The
+  GOES-R era (2020 → now) archives raw differential channels the
+  operational product can't be faithfully reproduced from, so that span
+  stays a gap. X-ray flux from the science files is reprocessed and
+  saturation-corrected, so big historical flares read *higher* than the
+  operational values reported at the time.
+- **Alerts**: only `spaceweather_alert_last_issued_timestamp_seconds` is
+  backfilled (a historical rolling 24h counter would be misleading).
+
+Historical data comes from the GFZ German Research Centre for Geosciences
+(CC BY 4.0), NASA's Space Physics Data Facility, and NOAA NCEI — credit
+them if you publish anything derived from it.
+
 ## Full stack with Docker Compose
 
 `docker-compose.yml` runs the whole pipeline:

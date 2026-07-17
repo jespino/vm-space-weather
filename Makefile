@@ -7,7 +7,7 @@ BIN     := spaceweather-exporter
 
 .DEFAULT_GOAL := start
 
-.PHONY: start up wait-vm backfill backfill-local build check down logs clean
+.PHONY: start up wait-vm backfill backfill-history backfill-local build check down logs clean
 
 ## start: bring the stack up and backfill history once VM is ready (default)
 start: up wait-vm backfill
@@ -43,6 +43,11 @@ wait-vm:
 ## backfill: import historical data using the exporter container
 backfill:
 	$(COMPOSE) run --rm exporter backfill -vm http://victoriametrics:8428
+
+## backfill-history: import decades of archive history (GFZ/OMNI/NCEI); bound with FROM=YYYY-MM-DD
+FROM ?= 1970-01-01
+backfill-history:
+	$(COMPOSE) run --rm exporter backfill -vm http://victoriametrics:8428 -sources history -from $(FROM)
 
 ## backfill-local: same, but with a locally built binary (needs Go)
 backfill-local: build wait-vm

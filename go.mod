@@ -1,8 +1,10 @@
 module github.com/jespino/vm-space-weather
 
-go 1.25.0
+go 1.26
 
 require (
+	github.com/batchatco/go-native-netcdf v0.0.0-20260314195334-c3bf89299976
+	github.com/jlaffaye/ftp v0.2.1
 	github.com/prometheus/client_golang v1.23.2
 	go.opentelemetry.io/otel v1.44.0
 	go.opentelemetry.io/otel/exporters/prometheus v0.66.0
@@ -11,6 +13,7 @@ require (
 )
 
 require (
+	github.com/batchatco/go-thrower v0.0.0-20200827035905-5cb7337f6be6 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect

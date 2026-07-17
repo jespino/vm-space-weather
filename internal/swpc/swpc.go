@@ -14,7 +14,7 @@ import (
 // Base is the root URL of NOAA SWPC's data services.
 const Base = "https://services.swpc.noaa.gov"
 
-const userAgent = "spaceweather-exporter/0.1 (+https://github.com/jespino/spaceweather)"
+const userAgent = "spaceweather-exporter/0.1 (+https://github.com/jespino/vm-space-weather)"
 
 // FetchJSON GETs url and decodes the JSON response body into v.
 func FetchJSON(ctx context.Context, client *http.Client, url string, v any) error {
