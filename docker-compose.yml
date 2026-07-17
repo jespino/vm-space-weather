@@ -1,0 +1,42 @@
+services:
+  exporter:
+    build: .
+    container_name: spaceweather-exporter
+    restart: unless-stopped
+    expose:
+      - "9464"
+
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.147.0
+    container_name: spaceweather-vm
+    restart: unless-stopped
+    command:
+      - -storageDataPath=/victoria-metrics-data
+      - -promscrape.config=/etc/victoriametrics/scrape.yml
+      # Long retention so the solar-cycle backfill (monthly data since 1749)
+      # is accepted — VM silently drops samples older than the retention.
+      - -retentionPeriod=100y
+    volumes:
+      - vmdata:/victoria-metrics-data
+      - ./deploy/vm-scrape.yml:/etc/victoriametrics/scrape.yml:ro
+    ports:
+      - "8428:8428"
+    depends_on:
+      - exporter
+
+  grafana:
+    image: grafana/grafana:12.2.10
+    container_name: spaceweather-grafana
+    restart: unless-stopped
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - victoriametrics
+
+volumes:
+  vmdata:
+  grafana-data:
